@@ -1,0 +1,72 @@
+{
+  "schema": "tb371fc.kernel-release-notes.v1",
+  "rom": "R10",
+  "descriptions": {
+    "stock": {
+      "ko": "레노버 순정 커널 · 루팅 없음",
+      "en": "Original Lenovo kernel · no root",
+      "ja": "Lenovo 純正カーネル · root なし",
+      "zh-CN": "联想原厂内核 · 无 root",
+      "zh-TW": "Lenovo 原廠核心 · 無 root",
+      "vi": "Nhân gốc Lenovo · không root",
+      "ru": "Штатное ядро Lenovo · без root"
+    },
+    "nonroot": {
+      "ko": "최적화 커널 · 루팅 없음",
+      "en": "Optimized kernel · no root",
+      "ja": "最適化版カーネル · root なし",
+      "zh-CN": "优化内核 · 无 root",
+      "zh-TW": "最佳化核心 · 無 root",
+      "vi": "Nhân tối ưu · không root",
+      "ru": "Оптимизированное ядро · без root"
+    },
+    "ksu": {
+      "ko": "KernelSU Next 기본형 · OTG 수정 포함",
+      "en": "Base KernelSU Next kernel · includes the OTG fix",
+      "ja": "KernelSU Next 標準版 · OTG の修正を含む",
+      "zh-CN": "基础版 KernelSU Next 内核 · 包含 OTG 修复",
+      "zh-TW": "基礎版 KernelSU Next 核心 · 含 OTG 修正",
+      "vi": "Nhân KernelSU Next bản cơ sở · có bản sửa OTG",
+      "ru": "Базовое ядро с KernelSU Next · с исправлением OTG"
+    },
+    "ksunext": {
+      "ko": "KernelSU Next 최적화 커널",
+      "en": "Optimized KernelSU Next kernel",
+      "ja": "KernelSU Next 最適化版カーネル",
+      "zh-CN": "优化版 KernelSU Next 内核",
+      "zh-TW": "最佳化 KernelSU Next 核心",
+      "vi": "Nhân KernelSU Next bản tối ưu",
+      "ru": "Оптимизированное ядро с KernelSU Next"
+    }
+  },
+  "releases": [
+    {
+      "id": "kernel-ota-2",
+      "published_at": "2026-12-15T19:32:43Z",
+      "title": {
+        "ko": "R10 커널 업데이트 2",
+        "en": "R10 Kernel OTA 2",
+        "ja": "R10 カーネル更新 2",
+        "zh-CN": "R10 内核更新 2",
+        "zh-TW": "R10 核心更新 2",
+        "vi": "Cập nhật nhân R10 lần 2",
+        "ru": "Обновление ядра R10 № 2"
+      },
+      "notes": {
+        "ko": "비루팅 Optimized #18을 갱신했습니다. 호환되는 R10 호출어 서비스와 함께 사용하면 KernelSU 모듈 없이 음성 호출을 쓸 수 있습니다.\n같이 제공하는 Original #1, KSU Original #13, KSU Optimized #17의 패키지는 이전과 같습니다. #13에는 OTG 수정이 포함돼 있습니다.\n커널 업데이트로 ROM 버전은 바뀌지 않습니다.",
+        "en": "Updated the non-root Optimized #18. With the compatible R10 wake-word service, voice wake-up works without a KernelSU module.\nThe bundled Original #1, KSU Original #13, and KSU Optimized #17 packages are unchanged. #13 includes the OTG fix.\nA kernel update does not change the ROM version.",
+        "ja": "root なしの Optimized #18 を更新しました。対応する R10 のウェイクワードサービスと組み合わせると、KernelSU モジュールなしで音声起動を利用できます。\n同梱の Original #1、KSU Original #13、KSU Optimized #17 は変更ありません。#13 には OTG の修正が含まれます。\nカーネルを更新しても ROM のバージョンは変わりません。",
+        "zh-CN": "更新了无需 root 的 Optimized #18。搭配兼容的 R10 唤醒词服务，无需 KernelSU 模块即可使用语音唤醒。\n同时提供的 Original #1、KSU Original #13 和 KSU Optimized #17 软件包保持不变。#13 包含 OTG 修复。\n更新内核不会更改 ROM 版本。",
+        "zh-TW": "更新了不需 root 的 Optimized #18。搭配相容的 R10 喚醒詞服務，不需 KernelSU 模組即可使用語音喚醒。\n一併提供的 Original #1、KSU Original #13 和 KSU Optimized #17 套件維持不變。#13 含 OTG 修正。\n更新核心不會變更 ROM 版本。",
+        "vi": "Đã cập nhật Optimized #18 không root. Khi dùng cùng dịch vụ từ khóa đánh thức tương thích của R10, tính năng đánh thức bằng giọng nói hoạt động mà không cần mô-đun KernelSU.\nCác gói Original #1, KSU Original #13 và KSU Optimized #17 đi kèm không thay đổi. #13 bao gồm bản sửa OTG.\nCập nhật nhân không làm thay đổi phiên bản ROM.",
+        "ru": "Обновлено ядро Optimized #18 без root. При использовании совместимой службы голосовой активации R10 вызов голосом работает без модуля KernelSU.\nПакеты Original #1, KSU Original #13 и KSU Optimized #17 не изменились. В #13 включено исправление OTG.\nОбновление ядра не меняет версию ПЗУ."
+      },
+      "builds": {
+        "stock": 1,
+        "nonroot": 18,
+        "ksu": 13,
+        "ksunext": 17
+      }
+    }
+  ]
+}
