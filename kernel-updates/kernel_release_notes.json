@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-3",
+      "published_at": "2026-12-18T00:57:56Z",
+      "title": {
+        "ko": "커널 업데이트 3 · Optimized v2",
+        "en": "Kernel OTA 3 · Optimized v2",
+        "ja": "カーネル更新 3 · Optimized v2",
+        "zh-CN": "内核更新 3 · Optimized v2",
+        "zh-TW": "核心更新 3 · Optimized v2",
+        "vi": "Cập nhật nhân 3 · Optimized v2",
+        "ru": "Обновление ядра 3 · Optimized v2"
+      },
+      "notes": {
+        "ko": "비루팅 #18 → #21 · KernelSU Next #17 → #22\nSpinel 포고 키보드와 터치패드의 초기 인식을 개선하고 MM8013 배터리 잔여 전하량 표시를 복구했습니다. 기존 144Hz 모드와 펜 동기화는 유지됩니다.\nOriginal #1과 KSU-Original #13은 커널 업데이트 2에서 제공합니다.",
+        "en": "Non-root #18 → #21 · KernelSU Next #17 → #22\nImproved initial detection of the Spinel pogo keyboard and touchpad. Restored MM8013 remaining-charge readings. Existing 144 Hz support and pen synchronization are retained.\nOriginal #1 and KSU-Original #13 remain in Kernel OTA 2.",
+        "ja": "非root #18 → #21 · KernelSU Next #17 → #22\nSpinelポゴキーボードとタッチパッドの初期認識を改善し、MM8013のバッテリー残量の取得を復旧しました。144 Hzモードとペン同期は引き続き利用できます。\nOriginal #1とKSU-Original #13はカーネル更新2で提供されます。",
+        "zh-CN": "无 root #18 → #21 · KernelSU Next #17 → #22\n改进了 Spinel 触点键盘和触控板的初始识别，恢复了 MM8013 电池剩余电荷量的读取。保留 144 Hz 模式和触控笔同步。\nOriginal #1 和 KSU-Original #13 仍由内核更新 2 提供。",
+        "zh-TW": "無 root #18 → #21 · KernelSU Next #17 → #22\n改善 Spinel 接點式鍵盤與觸控板的初始辨識，恢復讀取 MM8013 電池剩餘電荷量。保留 144 Hz 模式與觸控筆同步。\nOriginal #1 和 KSU-Original #13 仍由核心更新 2 提供。",
+        "vi": "Không root #18 → #21 · KernelSU Next #17 → #22\nCải thiện nhận diện ban đầu của bàn phím pogo Spinel và bàn di chuột. Khôi phục khả năng đọc điện lượng còn lại của pin MM8013. Giữ chế độ 144 Hz và đồng bộ bút.\nOriginal #1 và KSU-Original #13 vẫn có trong bản cập nhật nhân 2.",
+        "ru": "Без root #18 → #21 · KernelSU Next #17 → #22\nУлучшено распознавание клавиатуры Spinel и тачпада при подключении. Восстановлено чтение остаточного заряда MM8013. Сохранены режим 144 Гц и синхронизация пера.\nOriginal #1 и KSU-Original #13 доступны в обновлении ядра 2."
+      },
+      "builds": {
+        "nonroot": 21,
+        "ksunext": 22
+      }
+    },
+    {
       "id": "kernel-ota-2",
       "published_at": "2026-12-15T19:32:43Z",
       "title": {
