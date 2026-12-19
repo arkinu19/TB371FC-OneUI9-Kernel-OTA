@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-4",
+      "published_at": "2026-12-19T13:41:50Z",
+      "title": {
+        "ko": "커널 업데이트 4 · Optimized v3",
+        "en": "Kernel OTA 4 · Optimized v3",
+        "ja": "カーネル更新 4 · Optimized v3",
+        "zh-CN": "内核更新 4 · Optimized v3",
+        "zh-TW": "核心更新 4 · Optimized v3",
+        "vi": "Cập nhật nhân 4 · Optimized v3",
+        "ru": "Обновление ядра 4 · Optimized v3"
+      },
+      "notes": {
+        "ko": "비루팅 #21 → #27 · KernelSU Next #22 → #26\nPPS 고속충전 시 차지 펌프(SMB1398)가 켜지지 않던 ADC 온도 스케일·PD PPS 전압 단계·배터리 프로파일 보터 문제를 수정해 22~27 W급 고속충전을 복구했습니다.\nSpinel 포고 키보드 드라이버의 초기 NULL 역참조 재부팅 문제와 Lenovo 하드웨어 복구 패치를 양쪽 커널에 동일하게 반영했으며 R5~R10 베이스를 모두 지원합니다.\n기존 144 Hz 모드, 펜 동기화, MM8013 배터리 잔량 표시는 유지됩니다. Original #1과 KSU-Original #13은 커널 업데이트 2에서 제공합니다.",
+        "en": "Non-root #21 → #27 · KernelSU Next #22 → #26\nRestored 22–27 W PPS fast charging by fixing the SMB1398 ADC temperature scale, USB PD PPS voltage step check, and battery profile voter initialization so the charge pump engages reliably.\nFixed the Spinel pogo keyboard NULL-dereference bootloop and unified the Lenovo hardware restoration patches across both builds, with R5–R10 base support.\nExisting 144 Hz support, pen synchronization, and MM8013 remaining-charge readings are retained. Original #1 and KSU-Original #13 remain in Kernel OTA 2.",
+        "ja": "非root #21 → #27 · KernelSU Next #22 → #26\nPPS急速充電時にチャージポンプ(SMB1398)が有効にならなかったADC温度スケール・PD PPS電圧ステップ・バッテリープロファイルボーターを修正し、22〜27 W級の急速充電を復旧しました。\nSpinelポゴキーボードのNULL参照による再起動不具合とLenovoハードウェア復旧パッチを両ビルドに統一反映し、R5〜R10ベースすべてに対応しました。\n144 Hzモード・ペン同期・MM8013のバッテリー残量表示は維持されます。Original #1とKSU-Original #13はカーネル更新2で提供されます。",
+        "zh-CN": "无 root #21 → #27 · KernelSU Next #22 → #26\n修复了 PPS 快充时电荷泵（SMB1398）无法开启的 ADC 温度标度、PD PPS 电压步进与电池配置投票器问题，恢复 22~27 W 级快充。\n修复了 Spinel 触点键盘驱动初始空指针重启问题，并在两个版本中统一应用了联想硬件恢复补丁，支持 R5~R10 全部底包。\n保留 144 Hz 模式、触控笔同步与 MM8013 电池剩余电量读取。Original #1 和 KSU-Original #13 仍由内核更新 2 提供。",
+        "zh-TW": "無 root #21 → #27 · KernelSU Next #22 → #26\n修正 PPS 快充時電荷泵（SMB1398）無法啟用的 ADC 溫度刻度、PD PPS 電壓步進與電池設定檔投票器問題，恢復 22~27 W 級快充。\n修正 Spinel 接點式鍵盤驅動初始空指標重開機問題，並在兩個版本統一套用 Lenovo 硬體恢復修補，支援 R5~R10 全部底包。\n保留 144 Hz 模式、觸控筆同步與 MM8013 電池剩餘電量讀取。Original #1 與 KSU-Original #13 仍由核心更新 2 提供。",
+        "vi": "Không root #21 → #27 · KernelSU Next #22 → #26\nĐã khắc phục lỗi thang đo nhiệt độ ADC, bước điện áp PD PPS và khởi tạo hồ sơ pin khiến bơm sạc SMB1398 không bật, khôi phục sạc nhanh PPS 22–27 W.\nĐã sửa lỗi khởi động lại do con trỏ NULL trên trình điều khiển bàn phím pogo Spinel, đồng bộ bản vá khôi phục phần cứng Lenovo cho cả hai bản dựng và hỗ trợ đầy đủ nền R5–R10.\nGiữ nguyên chế độ 144 Hz, đồng bộ bút và đọc dung lượng pin MM8013. Original #1 và KSU-Original #13 vẫn có trong bản cập nhật nhân 2.",
+        "ru": "Без root #21 → #27 · KernelSU Next #22 → #26\nИсправлены шкала температуры ADC, проверка шага напряжения PD PPS и инициализация профиля батареи, мешавшие включению зарядового насоса SMB1398 — восстановлена быстрая зарядка PPS 22–27 Вт.\nУстранена циклическая перезагрузка из-за разыменования NULL в драйвере клавиатуры Spinel, патчи восстановления оборудования Lenovo унифицированы для обеих сборок с поддержкой баз R5–R10.\nСохранены режим 144 Гц, синхронизация пера и чтение остаточного заряда MM8013. Original #1 и KSU-Original #13 доступны в обновлении ядра 2."
+      },
+      "builds": {
+        "nonroot": 27,
+        "ksunext": 26
+      }
+    },
+    {
       "id": "kernel-ota-3",
       "published_at": "2026-12-18T00:57:56Z",
       "title": {
