@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-8",
+      "published_at": "2026-12-20T22:08:03Z",
+      "title": {
+        "ko": "TB371FC OneUI9-Optimized Kernel v4",
+        "en": "TB371FC OneUI9-Optimized Kernel v4",
+        "ja": "TB371FC OneUI9-Optimized Kernel v4",
+        "zh-CN": "TB371FC OneUI9-Optimized Kernel v4",
+        "zh-TW": "TB371FC OneUI9-Optimized Kernel v4",
+        "vi": "TB371FC OneUI9-Optimized Kernel v4",
+        "ru": "TB371FC OneUI9-Optimized Kernel v4"
+      },
+      "notes": {
+        "ko": "## 📋 패치노트\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### 주요 변경사항\n\n- **SD카드 인식 개선** — 카드 감지 핀 충돌 및 절전 복귀 오류 수정\n- **USB-C 호환성 개선** — USB 초기화 순서와 DP 허브의 HDMI 및 마우스 인식 문제 개선\n- **포고 키보드 안정화** — 절전 복귀 시 키보드 전원 요청 재시도 처리 추가\n- **충전 상태 오류 수정** — 충전 중지 상태를 정상적으로 읽도록 개선\n- **메모리 압축 옵션 추가** — 기존 LZO를 유지하면서 LZ4 지원 추가\n- **절전 진단 개선** — 절전 취소 원인과 인터럽트 기록 정확도 개선\n- **오디오 보정 개선** — 초기 보정 데이터 전송 누락 가능성 수정\n\n#### 커널 버전\n\n| 종류            | 기존 v3 | 신규 v4   |\n| ------------- | ----- | ------- |\n| Nonroot       | #27   | **#49** |\n| KernelSU Next | #26   | **#48** |",
+        "en": "## 📋 Patch notes\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### Highlights\n\n- **SD card detection** — Fixed a conflict over the card detect pin and an error on resume.\n- **USB-C compatibility** — Improved USB initialization order and detection of HDMI displays and mice through DP hubs.\n- **Pogo keyboard stability** — Added retries for keyboard power requests on wake.\n- **Charging status** — Fixed reading of the charging suspension state.\n- **Memory compression** — Added LZ4 while retaining LZO.\n- **Sleep diagnostics** — Improved the accuracy of suspend abort reasons and interrupt logs.\n- **Audio calibration** — Fixed a case where the initial calibration data might not be sent.\n\n#### Kernel versions\n\n| Variant | Previous v3 | New v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |",
+        "ja": "## 📋 パッチノート\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### 主な変更点\n\n- **SDカードの認識を改善** — カード検出ピンの競合とスリープ復帰時のエラーを修正しました。\n- **USB-Cの互換性を改善** — USBの初期化順序を見直し、DPハブ経由のHDMI機器とマウスの認識を改善しました。\n- **ポゴピン接続キーボードの安定性を改善** — スリープ復帰時にキーボードの電源要求を再試行するようにしました。\n- **充電状態の読み取りを修正** — 充電の一時停止状態を正しく取得できるようにしました。\n- **メモリ圧縮方式を追加** — LZOを維持し、LZ4にも対応しました。\n- **スリープ診断を改善** — スリープが中止された原因と割り込みの記録精度を高めました。\n- **オーディオ補正を改善** — 初期補正データが送信されない場合がある問題を修正しました。\n\n#### カーネルバージョン\n\n| 種類 | 従来の v3 | 新しい v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |",
+        "zh-CN": "## 📋 更新日志\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### 主要变化\n\n- **改善 SD 卡识别** — 修复卡检测引脚冲突和从休眠中唤醒时的错误。\n- **改善 USB-C 兼容性** — 调整 USB 初始化顺序，改善通过 DP 扩展坞识别 HDMI 设备和鼠标的表现。\n- **提升触点式键盘稳定性** — 从休眠中唤醒时，键盘供电请求失败后会重试。\n- **修复充电状态错误** — 现在可以正确读取暂停充电状态。\n- **新增内存压缩选项** — 保留 LZO，并新增对 LZ4 的支持。\n- **改善休眠诊断** — 更准确地记录休眠取消原因和中断信息。\n- **改善音频校准** — 修复初始校准数据可能未发送的问题。\n\n#### 内核版本\n\n| 类型 | 原版 v3 | 新版 v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |",
+        "zh-TW": "## 📋 更新說明\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### 主要變更\n\n- **改善 SD 卡辨識** — 修正記憶卡偵測腳位衝突及從休眠喚醒時的錯誤。\n- **改善 USB-C 相容性** — 調整 USB 初始化順序，改善透過 DP 擴充座辨識 HDMI 裝置及滑鼠的表現。\n- **提升接點式鍵盤穩定性** — 從休眠喚醒時，若鍵盤供電要求失敗會重試。\n- **修正充電狀態錯誤** — 現在可以正確讀取暫停充電的狀態。\n- **新增記憶體壓縮選項** — 保留 LZO，並新增 LZ4 支援。\n- **改善休眠診斷** — 更精確地記錄取消休眠的原因及中斷資訊。\n- **改善音訊校正** — 修正可能未傳送初始校正資料的問題。\n\n#### 核心版本\n\n| 類型 | 原版 v3 | 新版 v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |",
+        "vi": "## 📋 Ghi chú bản vá\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### Thay đổi chính\n\n- **Nhận diện thẻ SD** — Khắc phục xung đột chân phát hiện thẻ và lỗi khi máy thoát chế độ ngủ.\n- **Tương thích USB-C** — Điều chỉnh thứ tự khởi tạo USB và cải thiện khả năng nhận diện thiết bị HDMI và chuột qua hub DP.\n- **Độ ổn định của bàn phím pogo** — Thử lại yêu cầu cấp nguồn cho bàn phím khi máy thức dậy.\n- **Trạng thái sạc** — Sửa lỗi đọc trạng thái tạm dừng sạc.\n- **Nén bộ nhớ** — Bổ sung LZ4 và giữ lại LZO.\n- **Chẩn đoán chế độ ngủ** — Ghi lại chính xác hơn nguyên nhân hủy chế độ ngủ và các ngắt.\n- **Hiệu chỉnh âm thanh** — Sửa lỗi có thể khiến dữ liệu hiệu chỉnh ban đầu không được gửi.\n\n#### Phiên bản nhân\n\n| Loại | Bản cũ v3 | Bản mới v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |",
+        "ru": "## 📋 Список изменений\n\n### TB371FC OneUI9-Optimized Kernel v4\n\n#### Основные изменения\n\n- **Распознавание SD-карт** — Устранены конфликт контакта обнаружения карты и ошибка при выходе из сна.\n- **Совместимость с USB-C** — Скорректирован порядок инициализации USB и улучшено распознавание устройств HDMI и мышей через концентраторы DP.\n- **Стабильность клавиатуры с контактами pogo** — При выходе из сна запрос на питание клавиатуры повторяется в случае сбоя.\n- **Состояние зарядки** — Исправлено считывание состояния приостановки зарядки.\n- **Сжатие памяти** — Добавлена поддержка LZ4 с сохранением LZO.\n- **Диагностика сна** — Повышена точность записи причин отмены перехода в сон и сведений о прерываниях.\n- **Калибровка звука** — Исправлена ошибка, из-за которой начальные данные калибровки могли не отправляться.\n\n#### Версии ядра\n\n| Вариант | Прежняя v3 | Новая v4 |\n| --- | --- | --- |\n| Nonroot | #27 | **#49** |\n| KernelSU Next | #26 | **#48** |"
+      },
+      "builds": {
+        "nonroot": 49,
+        "ksunext": 48
+      }
+    },
+    {
       "id": "kernel-ota-4",
       "published_at": "2026-12-19T14:01:11Z",
       "title": {
