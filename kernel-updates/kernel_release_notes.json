@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-13",
+      "published_at": "2026-12-22T12:53:20Z",
+      "title": {
+        "ko": "TB371FC OneUI9-Optimized Kernel v5",
+        "en": "TB371FC OneUI9-Optimized Kernel v5",
+        "ja": "TB371FC OneUI9-Optimized Kernel v5",
+        "zh-CN": "TB371FC OneUI9-Optimized Kernel v5",
+        "zh-TW": "TB371FC OneUI9-Optimized Kernel v5",
+        "vi": "TB371FC OneUI9-Optimized Kernel v5",
+        "ru": "TB371FC OneUI9-Optimized Kernel v5"
+      },
+      "notes": {
+        "ko": "## 패치노트\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo 샤오신 패드 프로 12.7 스냅드래곤 모델 · TB371FC\n\n- USB PD PPS 충전 시 요청 전압을 20mV 단위로 맞춘 뒤 전류 제한을 계산하도록 수정했습니다.\n- 7V 경계에서 실제 요청 전압과 전류 제한 기준이 어긋나던 문제를 해결했습니다. 기존 7V·2.55A 제한은 유지됩니다.\n- 고정 전압 충전기의 정상적인 전압 선택 기록을 오류에서 디버그 등급으로 변경했습니다.\n\n| 종류 | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "en": "## Patch notes\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- USB PD PPS now rounds the requested voltage down to a 20 mV step before applying the current limit.\n- This fixes a mismatch at the 7 V boundary. The existing 2.55 A limit at 7 V stays in place.\n- Normal fixed-voltage PDO selection is now logged at debug level.\n\n| Variant | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "ja": "## 更新内容\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo Xiaoxin Pad Pro 12.7（Snapdragon版） · TB371FC\n\n- USB PD PPS の要求電圧を20 mV単位で切り下げてから電流制限を適用するようにしました。\n- 7 V付近で要求電圧と判定基準がずれる問題を修正しました。7 Vでの上限は従来どおり2.55 Aです。\n- 固定電圧PDOの正常な選択をデバッグレベルで記録するようにしました。\n\n| 種類 | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "zh-CN": "## 更新日志\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo 小新 Pad Pro 12.7（骁龙版） · TB371FC\n\n- USB PD PPS 充电时，先将请求电压按 20 mV 步进向下取整，再应用电流限制。\n- 修复了 7 V 临界点附近请求电压与限流判断不一致的问题。7 V 时仍限流 2.55 A。\n- 正常选择固定电压 PDO 时，日志级别已改为调试。\n\n| 版本 | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "zh-TW": "## 更新日誌\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo 小新 Pad Pro 12.7（Snapdragon 版） · TB371FC\n\n- USB PD PPS 充電時，先將請求電壓以 20 mV 為單位向下取整，再套用電流限制。\n- 修正了 7 V 臨界點附近請求電壓與限流判斷不一致的問題。7 V 時仍限流 2.55 A。\n- 正常選擇固定電壓 PDO 時，改以偵錯層級記錄。\n\n| 版本 | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "vi": "## Ghi chú phát hành\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- Khi sạc USB PD PPS, điện áp yêu cầu được làm tròn xuống theo bước 20 mV trước khi áp dụng giới hạn dòng điện.\n- Đã sửa lỗi xác định giới hạn ở ngưỡng 7 V. Giới hạn tại 7 V vẫn là 2,55 A.\n- Việc chọn PDO điện áp cố định bình thường được ghi ở mức gỡ lỗi.\n\n| Phiên bản | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |",
+        "ru": "## Изменения\n\n### TB371FC OneUI9-Optimized Kernel v5\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- При зарядке USB PD PPS запрошенное напряжение округляется вниз с шагом 20 мВ до расчёта ограничения тока.\n- Исправлена ошибка на границе 7 В. Ограничение тока при 7 В остаётся равным 2,55 А.\n- Штатный выбор PDO с фиксированным напряжением теперь записывается на уровне отладки.\n\n| Вариант | v4 | v5 |\n| --- | --- | --- |\n| Nonroot | #49 | **#58** |\n| KernelSU Next | #48 | **#59** |"
+      },
+      "builds": {
+        "nonroot": 58,
+        "ksunext": 59
+      }
+    },
+    {
       "id": "kernel-ota-8",
       "published_at": "2026-12-20T22:08:03Z",
       "title": {
