@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-14",
+      "published_at": "2026-12-22T23:01:46Z",
+      "title": {
+        "ko": "TB371FC OneUI9-Optimized Kernel v6",
+        "en": "TB371FC OneUI9-Optimized Kernel v6",
+        "ja": "TB371FC OneUI9-Optimized Kernel v6",
+        "zh-CN": "TB371FC OneUI9-Optimized Kernel v6",
+        "zh-TW": "TB371FC OneUI9-Optimized Kernel v6",
+        "vi": "TB371FC OneUI9-Optimized Kernel v6",
+        "ru": "TB371FC OneUI9-Optimized Kernel v6"
+      },
+      "notes": {
+        "ko": "## 패치노트\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo 샤오신 패드 프로 12.7 스냅드래곤 모델 · TB371FC\n\n- microSD 카드를 초기화할 때 쏟아지던 반복 로그를 줄였습니다. 실제 오류는 계속 기록합니다.\n- 충전 온도 제어 코드가 USB 전원 정보를 받지 못한 상태에서도 잘못된 값을 쓰지 않도록 수정하고, 반복 로그를 줄였습니다.\n- 충전 제어 항목의 기본 권한을 0664로 바꿔 부팅할 때마다 나오던 권한 경고를 없앴습니다.\n\n| 종류 | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "en": "## Patch notes\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- Reduced the flood of log messages while a microSD card is initialized. Real failures are still logged.\n- The charging temperature code no longer uses an invalid value when USB power information is not available yet, and it logs less.\n- Changed the default permission of the charge control entries to 0664, which removes the permission warnings at every boot.\n\n| Variant | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "ja": "## 更新内容\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo Xiaoxin Pad Pro 12.7（Snapdragon版） · TB371FC\n\n- microSDカードの初期化時に大量に出力されていたログを減らしました。実際のエラーは引き続き記録します。\n- USB電源の情報を取得できない場合でも、充電温度制御が不正な値を使わないように修正し、繰り返しログを減らしました。\n- 充電制御項目の既定の権限を0664に変更し、起動のたびに出ていた権限の警告をなくしました。\n\n| 種類 | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "zh-CN": "## 更新日志\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo 小新 Pad Pro 12.7（骁龙版） · TB371FC\n\n- 减少了 microSD 卡初始化时的大量重复日志，真正的错误仍会记录。\n- 修复了尚未取得 USB 电源信息时，充电温度控制可能使用无效值的问题，并减少了重复日志。\n- 将充电控制项的默认权限改为 0664，消除了每次开机时的权限警告。\n\n| 版本 | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "zh-TW": "## 更新日誌\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo 小新 Pad Pro 12.7（Snapdragon 版） · TB371FC\n\n- 減少了 microSD 卡初始化時的大量重複記錄，真正的錯誤仍會記錄。\n- 修正了尚未取得 USB 電源資訊時，充電溫度控制可能使用無效值的問題，並減少了重複記錄。\n- 將充電控制項目的預設權限改為 0664，消除了每次開機時的權限警告。\n\n| 版本 | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "vi": "## Ghi chú phát hành\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- Giảm lượng lớn nhật ký lặp lại khi khởi tạo thẻ microSD. Lỗi thật vẫn được ghi lại.\n- Mã điều khiển nhiệt độ sạc không còn dùng giá trị không hợp lệ khi chưa có thông tin nguồn USB, đồng thời ghi ít nhật ký hơn.\n- Đổi quyền mặc định của các mục điều khiển sạc thành 0664, loại bỏ cảnh báo quyền ở mỗi lần khởi động.\n\n| Phiên bản | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |",
+        "ru": "## Изменения\n\n### TB371FC OneUI9-Optimized Kernel v6\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- Сокращено большое число повторяющихся записей журнала при инициализации карты microSD. Реальные ошибки по-прежнему записываются.\n- Код контроля температуры зарядки больше не использует неверное значение, если сведения о питании USB ещё недоступны, и реже пишет в журнал.\n- Права по умолчанию для элементов управления зарядкой изменены на 0664, поэтому предупреждения о правах при каждой загрузке исчезли.\n\n| Вариант | v5 | v6 |\n| --- | --- | --- |\n| Nonroot | #58 | **#60** |\n| KernelSU Next | #59 | **#61** |"
+      },
+      "builds": {
+        "nonroot": 60,
+        "ksunext": 61
+      }
+    },
+    {
       "id": "kernel-ota-13",
       "published_at": "2026-12-22T12:53:20Z",
       "title": {
