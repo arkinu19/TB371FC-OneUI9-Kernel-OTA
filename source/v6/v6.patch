@@ -1,0 +1,146 @@
+--- a/drivers/mmc/host/sdhci-bh201.c
++++ b/drivers/mmc/host/sdhci-bh201.c
+@@ -30,8 +30,9 @@
+ #define TRUE	1
+ #define FALSE	0
+ 
++/* PrintMsg is the per-phase tuning trace. Failures use DbgErr. */
+ #define DbgErr pr_err
+-#define PrintMsg  pr_err
++#define PrintMsg  pr_debug
+ #define DbgInfo(m, f, r, _x_,...)
+ #define os_memcpy memcpy
+ #define os_memset memset
+@@ -245,7 +246,7 @@
+ 
+ 
+ 	if (!data1) {
+-		PrintMsg("BHT MSG:gg read no memory\n");
++		DbgErr("BHT ERR:gg read no memory\n");
+ 		rc = -ENOMEM;
+ 		goto out;
+ 	}
+@@ -564,7 +565,7 @@
+ #endif
+ 
+ 	if (!data1) {
+-		PrintMsg("BHT MSG:gg write no memory\n");
++		DbgErr("BHT ERR:gg write no memory\n");
+ 		rc = -ENOMEM;
+ 		goto out;
+ 	}
+@@ -1865,7 +1866,7 @@
+ 
+ 	data_buf = kmalloc(size, GFP_KERNEL);
+ 	if (!data_buf) {
+-		PrintMsg("BHT MSG:tuning no memory\n");
++		DbgErr("BHT ERR:tuning no memory\n");
+ 		rc = -ENOMEM;
+ 		goto out;
+ 	}
+@@ -2295,7 +2296,7 @@
+ 			return i;
+ 		}
+ 	}
+-	PrintMsg("BHT MSG:oops-not find 0 index\n");
++	DbgErr("BHT ERR:oops-not find 0 index\n");
+ 	return 0;
+ }
+ 
+@@ -2929,8 +2930,8 @@
+ #endif
+ 			tx_selb_inject_policy(host, selb);
+ 		} else {
+-			PrintMsg("BHT MSG:read status failedA!!\n");
+-			PrintMsg("BHT MSG:============ %s dll:%xh failed ============\n", __FUNCTION__, cur_sela);
++			DbgErr("BHT ERR:read status failedA!!\n");
++			DbgErr("BHT ERR:============ %s dll:%xh failed ============\n", __FUNCTION__, cur_sela);
+ 		}
+ 		ret = FALSE;
+ 		goto exit;
+@@ -2971,7 +2972,7 @@
+ #endif
+ 			if(retuning_flg == TRUE)
+ 			{
+-				PrintMsg("BHT MSG:============ %s dll:%xh need retuning ============\n", __FUNCTION__, cur_sela);
++				DbgErr("BHT ERR:============ %s dll:%xh need retuning ============\n", __FUNCTION__, cur_sela);
+ 				psela_tuning_result[cur_sela] = RETUNING_CASE;
+ 			}
+ 			else
+@@ -2982,10 +2983,10 @@
+ 		}
+ 		else
+ 		{
+-			PrintMsg("BHT MSG:read status failed!!\n");
++			DbgErr("BHT ERR:read status failed!!\n");
+ 			psela_tuning_result[cur_sela] = READ_STATUS_FAIL_TYPE;
+ 			all_selb_failed_tb_update(host, cur_sela, 0); //mark failed case to failed.
+-			PrintMsg("BHT MSG:============ %s dll:%xh failed ============\n", __FUNCTION__, cur_sela);
++			DbgErr("BHT ERR:============ %s dll:%xh failed ============\n", __FUNCTION__, cur_sela);
+ 		}
+ 	}
+ exit:
+@@ -3236,11 +3237,11 @@
+ 		goto next_dll_sela;
+ 
+ cur_sela_failed:
+-		PrintMsg("BHT MSG:read status failedB\n");
++		DbgErr("BHT ERR:read status failedB\n");
+ 		all_selb = 0;
+ 		all_selb_failed_tb_update(host, cur_sela, all_selb);	//mark failed case to failed.
+ 		
+-		PrintMsg("BHT MSG:===ot  sela:%xh failed ===\n", cur_sela);
++		DbgErr("BHT ERR:===ot  sela:%xh failed ===\n", cur_sela);
+ next_dll_sela:
+ 		if ((FALSE == is_bus_mode_sdr104(host))
+ 				&& vendor_host->sdr50_notuning_crc_error_flag) {
+--- a/drivers/mmc/core/sd.c
++++ b/drivers/mmc/core/sd.c
+@@ -1345,7 +1345,8 @@
+ 			host->degrade_count = 0;
+ 			host->degrade = 0;
+ 	}
+-	pr_err("### Bayhub debug: degrade count is %d ###\n", host->degrade_count);
++	if (host->degrade_count)
++		pr_err("### Bayhub debug: degrade count is %d ###\n", host->degrade_count);
+ #endif
+ // bayhub chevron.li add for degrade code at 2019/8/30 end
+ 	/*
+--- a/drivers/power/supply/qcom/lenovo-jeita.c
++++ b/drivers/power/supply/qcom/lenovo-jeita.c
+@@ -377,6 +377,10 @@
+ 	}
+ 
+ 	chip->config_is_read = true;
++	if (!chip->sw_jeita_cfg_valid) {
++		pr_info("no valid battery profile, sw jeita stays inactive\n");
++		return;
++	}
+ 	for (i = 0; i < JEITA_STEP; i++)
+ 		pr_err("jeita-fcc-cfg: %ddecidegree ~ %ddecidegre, %duA\n",
+ 			chip->jeita_fcc_config->fcc_cfg[i].low_threshold,
+@@ -534,8 +538,11 @@
+ 		goto update_time;
+ 	}
+ 
+-	power_supply_get_property(chip->usb_psy, POWER_SUPPLY_PROP_REAL_TYPE, &pval);
+-	pr_err("%s : POWER_SUPPLY_PROP_REAL_TYPE : %d\n", __FUNCTION__, pval.intval);
++	if (!chip->usb_psy)
++		chip->usb_psy = power_supply_get_by_name("usb");
++	if (chip->usb_psy)
++		power_supply_get_property(chip->usb_psy, POWER_SUPPLY_PROP_REAL_TYPE, &pval);
++	pr_debug("%s : POWER_SUPPLY_PROP_REAL_TYPE : %d\n", __FUNCTION__, pval.intval);
+ 	if (pval.intval == POWER_SUPPLY_TYPE_USB_HVDCP_3) {
+ 		memcpy(chip->jeita_fcc_config->fcc_cfg, chip->jeita_fcc_config->hvdcp3_fcc_cfg, sizeof(struct range_data)*JEITA_STEP);
+ 	} else {
+--- a/drivers/power/supply/power_supply_sysfs.c
++++ b/drivers/power/supply/power_supply_sysfs.c
+@@ -549,7 +549,7 @@
+ 			if (property == POWER_SUPPLY_PROP_CHARGE_DISABLE ||
+ 			    property == POWER_SUPPLY_PROP_BM_ENABLE ||
+ 			    property == POWER_SUPPLY_PROP_BM2_ENABLE)
+-				return 0666;
++				return 0664;
+ #endif
+ 			if (psy->desc->property_is_writeable &&
+ 			    psy->desc->property_is_writeable(psy, property) > 0)
