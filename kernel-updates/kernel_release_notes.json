@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-16",
+      "published_at": "2026-12-25T02:00:24Z",
+      "title": {
+        "ko": "TB371FC OneUI9-Optimized Kernel v7",
+        "en": "TB371FC OneUI9-Optimized Kernel v7",
+        "ja": "TB371FC OneUI9-Optimized Kernel v7",
+        "zh-CN": "TB371FC OneUI9-Optimized Kernel v7",
+        "zh-TW": "TB371FC OneUI9-Optimized Kernel v7",
+        "vi": "TB371FC OneUI9-Optimized Kernel v7",
+        "ru": "TB371FC OneUI9-Optimized Kernel v7"
+      },
+      "notes": {
+        "ko": "## 패치노트\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo 샤오신 패드 프로 12.7 스냅드래곤 모델 · TB371FC\n\n- **144Hz 전환 때 터치가 끊기던 문제를 수정했습니다.** 화면이 30·60Hz에서 144Hz로 바뀌는 순간 터치 칩이 재설정되어 약 0.2초 동안 입력이 멈출 수 있었습니다. 펜 동기화 신호를 화면 전환보다 먼저 보내도록 바꿨습니다.\n- **PC와 USB로 연결할 때 최고 속도를 5Gbps로 제한했습니다.** 10Gbps로 연결하면 파일 전송이나 USB 디버깅 중 연결이 반복해서 끊길 수 있었습니다. USB 2.0 케이블과 포트에서는 이전과 같은 속도로 연결됩니다.\n- 최대 144Hz와 대기 중 30Hz는 그대로 유지됩니다.\n- 커널 설정과 나머지 기능은 v6과 같습니다.\n\n#### 알려진 제한\n\n- 30Hz에서 144Hz로 바뀔 때 터치 간격이 0.02~0.03초 정도 벌어질 수 있습니다.\n\n| 종류 | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "en": "## Patch notes\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- **Fixed touch dropping out when the display switches to 144 Hz.** When the display changed from 30 or 60 Hz to 144 Hz, the touch chip could reset and ignore input for about 0.2 seconds. The pen sync signal is now sent before the display switches.\n- **USB connections to a PC are now limited to 5 Gbps.** At 10 Gbps the connection could drop repeatedly during file transfers or USB debugging. USB 2.0 cables and ports connect at the same speed as before.\n- The 144 Hz maximum and 30 Hz idle rates are unchanged.\n- The kernel configuration and everything else are the same as v6.\n\n#### Known limits\n\n- The gap between touch reports can grow to about 0.02 to 0.03 seconds when the display changes from 30 Hz to 144 Hz.\n\n| Variant | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "ja": "## 更新内容\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo Xiaoxin Pad Pro 12.7（Snapdragon版）· TB371FC\n\n- **144Hzへの切り替え時にタッチが途切れる問題を修正しました。** 画面が30・60Hzから144Hzに変わる瞬間にタッチチップがリセットされ、約0.2秒間入力が止まることがありました。ペンの同期信号を画面の切り替えより先に送るようにしました。\n- **PCとのUSB接続の最高速度を5Gbpsに制限しました。** 10Gbpsで接続すると、ファイル転送やUSBデバッグ中に接続が繰り返し切れることがありました。USB 2.0のケーブルとポートでは、これまでと同じ速度で接続します。\n- 最大144Hzと待機中の30Hzはそのままです。\n- カーネル設定とそのほかの機能はv6と同じです。\n\n#### 既知の制限\n\n- 30Hzから144Hzに切り替わるとき、タッチの間隔が0.02～0.03秒ほど空くことがあります。\n\n| 種類 | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "zh-CN": "## 更新日志\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo 小新 Pad Pro 12.7（骁龙版）· TB371FC\n\n- **修复了切换到 144Hz 时触控中断的问题。** 屏幕从 30/60Hz 切换到 144Hz 时，触控芯片可能会重置，约 0.2 秒内无法响应输入。现在会先发送触控笔同步信号，再切换屏幕刷新率。\n- **将与电脑的 USB 连接速度上限设为 5Gbps。** 以 10Gbps 连接时，传输文件或 USB 调试过程中连接可能反复断开。USB 2.0 数据线和接口的连接速度与之前相同。\n- 最高 144Hz 和待机 30Hz 保持不变。\n- 内核配置和其他功能与 v6 相同。\n\n#### 已知限制\n\n- 从 30Hz 切换到 144Hz 时，触控上报间隔可能会拉长到约 0.02～0.03 秒。\n\n| 类型 | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "zh-TW": "## 更新日誌\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo 小新 Pad Pro 12.7（Snapdragon 版）· TB371FC\n\n- **修正了切換到 144Hz 時觸控中斷的問題。** 螢幕從 30/60Hz 切換到 144Hz 時，觸控晶片可能會重置，約 0.2 秒內無法回應輸入。現在會先傳送觸控筆同步訊號，再切換螢幕更新率。\n- **將與電腦的 USB 連線速度上限設為 5Gbps。** 以 10Gbps 連線時，傳輸檔案或 USB 偵錯過程中連線可能反覆中斷。USB 2.0 傳輸線和連接埠的連線速度與之前相同。\n- 最高 144Hz 和待機 30Hz 保持不變。\n- 核心設定和其他功能與 v6 相同。\n\n#### 已知限制\n\n- 從 30Hz 切換到 144Hz 時，觸控回報間隔可能會拉長到約 0.02～0.03 秒。\n\n| 類型 | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "vi": "## Ghi chú phát hành\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- **Sửa lỗi mất cảm ứng khi màn hình chuyển sang 144Hz.** Khi màn hình đổi từ 30 hoặc 60Hz sang 144Hz, chip cảm ứng có thể bị đặt lại và ngừng nhận thao tác khoảng 0,2 giây. Tín hiệu đồng bộ bút nay được gửi trước khi màn hình chuyển.\n- **Giới hạn tốc độ USB khi kết nối với PC ở mức 5Gbps.** Ở 10Gbps, kết nối có thể liên tục bị ngắt khi truyền tệp hoặc gỡ lỗi USB. Cáp và cổng USB 2.0 vẫn kết nối với tốc độ như trước.\n- Mức tối đa 144Hz và 30Hz khi chờ không thay đổi.\n- Cấu hình kernel và các phần còn lại giống v6.\n\n#### Giới hạn đã biết\n\n- Khi chuyển từ 30Hz sang 144Hz, khoảng cách giữa các lần nhận cảm ứng có thể tăng lên khoảng 0,02 đến 0,03 giây.\n\n| Loại | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |",
+        "ru": "## Изменения\n\n### TB371FC OneUI9-Optimized Kernel v7\n\nLenovo Xiaoxin Pad Pro 12.7 (Snapdragon) · TB371FC\n\n- **Исправлены пропуски касаний при переходе экрана на 144 Гц.** Когда частота менялась с 30 или 60 Гц на 144 Гц, контроллер касаний мог сброситься и около 0,2 секунды не реагировать. Теперь сигнал синхронизации пера отправляется до переключения экрана.\n- **Скорость USB-подключения к ПК ограничена 5 Гбит/с.** На 10 Гбит/с связь могла постоянно обрываться при передаче файлов или отладке по USB. Кабели и порты USB 2.0 работают с прежней скоростью.\n- Максимум 144 Гц и 30 Гц в простое не изменились.\n- Конфигурация ядра и всё остальное такие же, как в v6.\n\n#### Известные ограничения\n\n- При переходе с 30 на 144 Гц интервал между касаниями может увеличиваться примерно до 0,02–0,03 секунды.\n\n| Вариант | v6 | v7 |\n| --- | --- | --- |\n| Nonroot | #60 | **#64** |\n| KernelSU Next | #61 | **#65** |"
+      },
+      "builds": {
+        "nonroot": 64,
+        "ksunext": 65
+      }
+    },
+    {
       "id": "kernel-ota-14",
       "published_at": "2026-12-22T23:01:46Z",
       "title": {
