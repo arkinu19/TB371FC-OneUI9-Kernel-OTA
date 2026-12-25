@@ -1,0 +1,173 @@
+--- a/drivers/usb/dwc3/dwc3-msm.c
++++ b/drivers/usb/dwc3/dwc3-msm.c
+@@ -3798,6 +3798,13 @@
+ 	INIT_LIST_HEAD(&mdwc->req_complete_list);
+ 	INIT_WORK(&mdwc->resume_work, dwc3_resume_work);
+ 	INIT_WORK(&mdwc->restart_usb_work, dwc3_restart_usb_work);
++
++	/*
++	 * TB371FC: the 10 Gbps device link drops under data, 5 Gbps holds.
++	 * Start limited to 5 Gbps. A slower cable or port is not affected, and
++	 * writing "ssp" to the speed node still selects 10 Gbps until reboot.
++	 */
++	mdwc->override_usb_speed = USB_SPEED_SUPER;
+ 	INIT_WORK(&mdwc->vbus_draw_work, dwc3_msm_vbus_draw_work);
+ 	INIT_DELAYED_WORK(&mdwc->sm_work, dwc3_otg_sm_work);
+ 	INIT_DELAYED_WORK(&mdwc->perf_vote_work, msm_dwc3_perf_vote_work);
+--- a/techpack/display/msm/dsi/dsi_ctrl.c
++++ b/techpack/display/msm/dsi/dsi_ctrl.c
+@@ -1226,11 +1226,16 @@
+ 
+ 	return rc;
+ }
++u32 tb371fc_dma_line;
++
+ static u32 calculate_schedule_line(struct dsi_ctrl *dsi_ctrl, u32 flags)
+ {
+ 	u32 line_no = 0x1;
+ 	struct dsi_mode_info *timing;
+ 
++	if (tb371fc_dma_line)
++		return tb371fc_dma_line;
++
+ 	/* check if custom dma scheduling line needed */
+ 	if ((dsi_ctrl->host_config.panel_mode == DSI_OP_VIDEO_MODE) &&
+ 		(flags & DSI_CTRL_CMD_CUSTOM_DMA_SCHED))
+--- a/techpack/display/msm/dsi/dsi_ctrl.h
++++ b/techpack/display/msm/dsi/dsi_ctrl.h
+@@ -576,6 +576,11 @@
+  *
+  * Return: error code.
+  */
++/* TB371FC: absolute DMA line for one early pen sync command, 0 = default.
++ * Written and read with the panel lock held.
++ */
++extern u32 tb371fc_dma_line;
++
+ int dsi_ctrl_cmd_tx_trigger(struct dsi_ctrl *dsi_ctrl, u32 flags);
+ 
+ /**
+--- a/techpack/display/msm/dsi/dsi_ctrl_hw_2_2.c
++++ b/techpack/display/msm/dsi/dsi_ctrl_hw_2_2.c
+@@ -47,6 +47,7 @@
+ 	u32 reg = 0;
+ 
+ 	reg = DSI_R32(ctrl, DSI_DMA_SCHEDULE_CTRL);
++	reg &= ~0xffff;	/* the line can differ between commands */
+ 	reg |= BIT(28);
+ 	reg |= (line_no & 0xffff);
+ 
+--- a/techpack/display/msm/dsi/dsi_display.c
++++ b/techpack/display/msm/dsi/dsi_display.c
+@@ -6877,6 +6877,80 @@
+ 	return rc;
+ }
+ 
++/*
++ * TB371FC: 30/60 -> 144 Hz. The touch controller shares the panel chip and
++ * resets about 2 ms into the first 144 Hz frame when it still has the
++ * low rate pen sync value while a finger is down. The command after kickoff
++ * goes out in the front porch at the END of that frame, one frame late.
++ * Send it in the last low rate front porch, before any timing changes.
++ *   0 = after kickoff as before, 1 = early, at the start of the next porch,
++ *   2 = early, and at once when the panel is already inside a long porch
++ */
++static unsigned int tb371fc_pen_early = 2;
++module_param(tb371fc_pen_early, uint, 0644);
++static atomic_t tb371fc_pen_sent = ATOMIC_INIT(0);
++
++#define TB371FC_PEN_LEAD_US	500	/* set up and trigger the DMA */
++#define TB371FC_PEN_TAIL_US	3000	/* left to flush the new timing */
++
++/* True once if the command for this mode switch has already been sent. */
++bool tb371fc_pen_early_done(void)
++{
++	return atomic_xchg(&tb371fc_pen_sent, 0);
++}
++
++static void tb371fc_pen_sync_early(struct dsi_display *display,
++				   const struct dsi_display_mode *mode)
++{
++	struct dsi_panel *panel = display->panel;
++	struct dsi_ctrl *ctrl = display->ctrl[display->cmd_master_idx].ctrl;
++	unsigned int how = READ_ONCE(tb371fc_pen_early);
++	u32 fps = panel->cur_mode->timing.refresh_rate;
++	u32 porch, total, line = 0, at = 0, lead, tail;
++	struct dsi_mode_info *old;
++	ktime_t start;
++	int rc;
++
++	atomic_set(&tb371fc_pen_sent, 0);
++	if (!how || !(mode->dsi_mode_flags & DSI_MODE_FLAG_VRR) ||
++	    mode->timing.refresh_rate != 144 || (fps != 30 && fps != 60) ||
++	    !tb371fc_pen_panel(panel))
++		return;
++
++	mutex_lock(&panel->panel_lock);
++	if (!dsi_panel_initialized(panel) ||
++	    ctrl->current_state.vid_engine_state != DSI_CTRL_ENGINE_ON)
++		goto unlock;
++	/* registers below need the clocks, the transfer takes its own vote */
++	if (dsi_display_clk_ctrl(display->dsi_clk_handle, DSI_ALL_CLKS,
++				 DSI_CLK_ON))
++		goto unlock;
++
++	start = ktime_get();
++	old = &ctrl->host_config.video_timing;
++	porch = old->v_sync_width + old->v_back_porch + old->v_active + 1;
++	total = porch - 1 + old->v_front_porch;
++	if (how > 1 && ctrl->hw.ops.log_line_count) {
++		lead = TB371FC_PEN_LEAD_US * fps / 1000 * total / 1000 + 1;
++		tail = TB371FC_PEN_TAIL_US * fps / 1000 * total / 1000 + 1;
++		line = ctrl->hw.ops.log_line_count(&ctrl->hw, false);
++		if (line > porch && line + lead + tail < total)
++			at = line + lead;
++	}
++	tb371fc_dma_line = at;
++	rc = dsi_panel_match_fps_pen_setting(panel, 144);
++	tb371fc_dma_line = 0;
++	if (!rc)
++		atomic_set(&tb371fc_pen_sent, 1);
++	pr_info_ratelimited("TB371FC pen sync early %u->144 rc=%d line %u/%u at %u, %lld us\n",
++			    fps, rc, line, total, at,
++			    ktime_us_delta(ktime_get(), start));
++	dsi_display_clk_ctrl(display->dsi_clk_handle, DSI_ALL_CLKS,
++			     DSI_CLK_OFF);
++unlock:
++	mutex_unlock(&panel->panel_lock);
++}
++
+ int dsi_display_set_mode(struct dsi_display *display,
+ 			 struct dsi_display_mode *mode,
+ 			 u32 flags)
+@@ -6915,6 +6989,8 @@
+ 		goto error;
+ 	}
+ 
++	tb371fc_pen_sync_early(display, &adj_mode);
++
+ 	rc = dsi_display_set_mode_sub(display, &adj_mode, flags);
+ 	if (rc) {
+ 		DSI_ERR("[%s] failed to set mode\n", display->name);
+--- a/techpack/display/msm/dsi/dsi_panel.h
++++ b/techpack/display/msm/dsi/dsi_panel.h
+@@ -305,6 +305,7 @@
+ int dsi_panel_post_enable(struct dsi_panel *panel);
+ bool tb371fc_pen_panel(const struct dsi_panel *panel);
+ int dsi_panel_match_fps_pen_setting(struct dsi_panel *panel, u32 fps);
++bool tb371fc_pen_early_done(void);
+ 
+ 
+ int dsi_panel_pre_disable(struct dsi_panel *panel);
+--- a/techpack/display/msm/sde/sde_encoder.c
++++ b/techpack/display/msm/sde/sde_encoder.c
+@@ -5051,7 +5051,8 @@
+ 						     struct dsi_bridge, base);
+ 
+ 		if ((br->dsi_mode.dsi_mode_flags & DSI_MODE_FLAG_VRR) &&
+-		    br->display && tb371fc_pen_panel(br->display->panel)) {
++		    br->display && tb371fc_pen_panel(br->display->panel) &&
++		    !tb371fc_pen_early_done()) {
+ 			sync_panel = br->display->panel;
+ 			sync_fps = br->dsi_mode.timing.refresh_rate;
+ 			mutex_lock(&sync_panel->panel_lock);

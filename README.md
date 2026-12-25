@@ -1,4 +1,4 @@
 # TB371FC-OneUI9-Kernel-OTA
 R10 kernel update catalog, release notes, and history for TB371FC One UI 9
 
-Kernel source: [v6](source/v6/README.md)
+Kernel source: [v7](source/v7/README.md) · [v6](source/v6/README.md)
