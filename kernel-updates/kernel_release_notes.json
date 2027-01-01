@@ -41,6 +41,32 @@
   },
   "releases": [
     {
+      "id": "kernel-ota-45",
+      "title": {
+        "ko": "R15.1 · One UI 9.0 V12 커널 · #123 / #124",
+        "en": "R15.1 · One UI 9.0 V12 Kernel · #123 / #124",
+        "ja": "R15.1 · One UI 9.0 V12 カーネル · #123 / #124",
+        "zh-CN": "R15.1 · One UI 9.0 V12 内核 · #123 / #124",
+        "zh-TW": "R15.1 · One UI 9.0 V12 核心 · #123 / #124",
+        "vi": "R15.1 · Kernel One UI 9.0 V12 · #123 / #124",
+        "ru": "R15.1 · Ядро One UI 9.0 V12 · #123 / #124"
+      },
+      "notes": {
+        "ko": "R15.1 · TB371FC\n\n⚡ One UI 9.0 V12 커널\n\n| 커널 | 빌드 번호 |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- 부팅 과정에서 OTA로 변경된 시스템 파일이 Android 실행 환경 초기화보다 늦게 적용되는 문제를 수정했습니다.\n- 업데이트된 시스템 파일의 적용과 사전 검증이 Android 실행 캐시 검사보다 먼저 완료되도록 수정했습니다.\n- KernelSU Next 환경에서 32비트 및 64비트 Android 실행 캐시 파일이 정상적으로 사용되는 것을 확인했습니다.",
+        "en": "R15.1 · TB371FC\n\n⚡ One UI 9.0 V12 Kernel\n\n| Kernel | Build Number |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- Fixed an issue during boot where system files modified by an OTA were applied after the Android runtime initialized.\n- Fixed the boot sequence so applying and pre-verifying updated system files completes before Android runtime cache checks.\n- Confirmed that 32-bit and 64-bit Android runtime cache files are used properly in the KernelSU Next environment.",
+        "ja": "R15.1 · TB371FC\n\n⚡ One UI 9.0 V12 カーネル\n\n| カーネル | ビルド番号 |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- 起動過程でOTAにより変更されたシステムファイルが、Android実行環境の初期化より遅れて適用される問題を修正しました。\n- 更新されたシステムファイルの適用と事前検証が、Android実行キャッシュの検査より先に完了するよう修正しました。\n- KernelSU Next環境で、32ビットおよび64ビットのAndroid実行キャッシュファイルが正常に使用されることを確認しました。",
+        "zh-CN": "R15.1 · TB371FC\n\n⚡ One UI 9.0 V12 内核\n\n| 内核 | 构建编号 |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- 修复了启动过程中经 OTA 变更的系统文件晚于 Android 运行环境初始化应用的问题。\n- 修复了让更新后的系统文件应用与预校验先于 Android 运行缓存检查完成。\n- 已确认在 KernelSU Next 环境下可正常使用 32 位及 64 位 Android 运行缓存文件。",
+        "zh-TW": "R15.1 · TB371FC\n\n⚡ One UI 9.0 V12 核心\n\n| 核心 | 組建編號 |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- 修正在開機過程中，透過 OTA 變更的系統檔案套用時機晚於 Android 執行環境初始化的問題。\n- 修正為已更新系統檔案的套用與事前驗證，會在 Android 執行快取檢查之前完成。\n- 已確認在 KernelSU Next 環境下，32 位元與 64 位元 Android 執行快取檔案皆可正常使用。",
+        "vi": "R15.1 · TB371FC\n\n⚡ Kernel One UI 9.0 V12\n\n| Kernel | Số bản dựng |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- Đã sửa lỗi trong quá trình khởi động, các tệp hệ thống đã thay đổi qua OTA được áp dụng muộn hơn thời điểm khởi tạo môi trường thực thi Android.\n- Đã sửa để việc áp dụng và xác minh trước các tệp hệ thống đã cập nhật hoàn tất trước khi kiểm tra bộ nhớ đệm thực thi Android.\n- Đã xác nhận các tệp bộ nhớ đệm thực thi Android 32-bit và 64-bit hoạt động bình thường trong môi trường KernelSU Next.",
+        "ru": "R15.1 · TB371FC\n\n⚡ Ядро One UI 9.0 V12\n\n| Ядро | Номер сборки |\n|---|---|\n| OneUI9-Optimized V12 | #123 |\n| OneUI9-KSU-Optimized V12 | #124 |\n\n- Исправлена проблема, при которой во время загрузки изменённые через OTA системные файлы применялись позже инициализации среды выполнения Android.\n- Исправлено: применение и предварительная проверка обновлённых системных файлов теперь завершаются до проверки кэша среды выполнения Android.\n- Подтверждено корректное использование 32-битных и 64-битных файлов кэша среды выполнения Android в среде KernelSU Next."
+      },
+      "builds": {
+        "nonroot": 123,
+        "ksunext": 124
+      },
+      "published_at": "2027-01-01T15:37:26Z"
+    },
+    {
       "id": "kernel-ota-41",
       "title": {
         "ko": "R15 · One UI 9.0 V11 커널 업데이트 · #119 / #120",
