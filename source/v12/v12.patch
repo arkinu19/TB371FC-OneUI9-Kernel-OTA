@@ -1,0 +1,715 @@
+diff -ruN source/v10/kernel/drivers/cpufreq/cpu-boost.c source/v12/kernel/drivers/cpufreq/cpu-boost.c
+--- source/v10/kernel/drivers/cpufreq/cpu-boost.c	2027-01-03 00:02:25.606454319 +0900
++++ source/v12/kernel/drivers/cpufreq/cpu-boost.c	2027-01-01 04:42:13.135657384 +0900
+@@ -9,6 +9,7 @@
+ #include <linux/init.h>
+ #include <linux/cpufreq.h>
+ #include <linux/cpu.h>
++#include <linux/cpumask.h>
+ #include <linux/sched.h>
+ #include <linux/slab.h>
+ #include <linux/input.h>
+@@ -59,7 +60,8 @@
+ store_one(sched_boost_on_input);
+ cpu_boost_attr_rw(sched_boost_on_input);
+ 
+-static bool sched_boost_active;
++static bool input_boost_active;
++static int active_sched_boost;
+ 
+ static struct delayed_work input_boost_rem;
+ static u64 last_input_time;
+@@ -82,7 +84,7 @@
+ 		if (sscanf(buf, "%u\n", &val) != 1)
+ 			return -EINVAL;
+ 		for_each_possible_cpu(i)
+-			per_cpu(sync_info, i).input_boost_freq = val;
++			WRITE_ONCE(per_cpu(sync_info, i).input_boost_freq, val);
+ 		goto check_enable;
+ 	}
+ 
+@@ -97,7 +99,7 @@
+ 		if (cpu >= num_possible_cpus())
+ 			return -EINVAL;
+ 
+-		per_cpu(sync_info, cpu).input_boost_freq = val;
++		WRITE_ONCE(per_cpu(sync_info, cpu).input_boost_freq, val);
+ 		cp = strnchr(cp, PAGE_SIZE - (cp - buf), ' ');
+ 		cp++;
+ 	}
+@@ -142,7 +144,7 @@
+ 	struct cpufreq_policy *policy = data;
+ 	unsigned int cpu = policy->cpu;
+ 	struct cpu_sync *s = &per_cpu(sync_info, cpu);
+-	unsigned int ib_min = s->input_boost_min;
++	unsigned int ib_min = READ_ONCE(s->input_boost_min);
+ 
+ 	switch (val) {
+ 	case CPUFREQ_ADJUST:
+@@ -170,11 +172,25 @@
+ static void update_policy_online(void)
+ {
+ 	unsigned int i;
++	struct cpufreq_policy *policy;
++	struct cpumask updated;
+ 
+-	/* Re-evaluate policy to trigger adjust notifier for online CPUs */
++	cpumask_clear(&updated);
++
++	/* Re-evaluate policy once per active cluster */
+ 	get_online_cpus();
+ 	for_each_online_cpu(i) {
+-		pr_debug("Updating policy for CPU%d\n", i);
++		if (cpumask_test_cpu(i, &updated))
++			continue;
++
++		policy = cpufreq_cpu_get(i);
++		if (!policy)
++			continue;
++
++		cpumask_or(&updated, &updated, policy->related_cpus);
++		cpufreq_cpu_put(policy);
++
++		pr_debug("Updating policy for CPU%u\n", i);
+ 		cpufreq_update_policy(i);
+ 	}
+ 	put_online_cpus();
+@@ -182,24 +198,27 @@
+ 
+ static void do_input_boost_rem(struct work_struct *work)
+ {
+-	unsigned int i, ret;
++	unsigned int i;
++	int ret;
+ 	struct cpu_sync *i_sync_info;
+ 
+ 	/* Reset the input_boost_min for all CPUs in the system */
+ 	pr_debug("Resetting input boost min for all CPUs\n");
+ 	for_each_possible_cpu(i) {
+ 		i_sync_info = &per_cpu(sync_info, i);
+-		i_sync_info->input_boost_min = 0;
++		WRITE_ONCE(i_sync_info->input_boost_min, 0);
+ 	}
+ 
+-	/* Update policies for all online CPUs */
++	/* Update policies for all active clusters */
+ 	update_policy_online();
++	input_boost_active = false;
+ 
+-	if (sched_boost_active) {
+-		ret = sched_set_boost(0);
++	if (active_sched_boost > 0) {
++		ret = sched_set_boost(-active_sched_boost);
+ 		if (ret)
+-			pr_err("cpu-boost: sched boost disable failed\n");
+-		sched_boost_active = false;
++			pr_err("cpu-boost: sched boost (%d) disable failed (%d)\n",
++			       active_sched_boost, ret);
++		active_sched_boost = 0;
+ 	}
+ }
+ 
+@@ -241,34 +260,62 @@
+ 
+ static void do_input_boost(struct work_struct *work)
+ {
+-	unsigned int i, ret;
++	unsigned int i, raw_sched_boost;
++	int ret, target_sched_boost;
++	bool freq_changed = false;
+ 	struct cpu_sync *i_sync_info;
+ 
+ 	cancel_delayed_work_sync(&input_boost_rem);
+-	if (sched_boost_active) {
+-		sched_set_boost(0);
+-		sched_boost_active = false;
+-	}
++
++	raw_sched_boost = READ_ONCE(sched_boost_on_input);
++	target_sched_boost = (raw_sched_boost <= INT_MAX) ?
++			     (int)raw_sched_boost : 0;
+ 
+ 	/* Set the input_boost_min for all CPUs in the system */
+-	pr_debug("Setting input boost min for all CPUs\n");
+ 	for_each_possible_cpu(i) {
++		unsigned int target_freq;
++
+ 		i_sync_info = &per_cpu(sync_info, i);
+-		i_sync_info->input_boost_min = i_sync_info->input_boost_freq;
++		target_freq = READ_ONCE(i_sync_info->input_boost_freq);
++		if (!input_boost_active ||
++		    READ_ONCE(i_sync_info->input_boost_min) != target_freq) {
++			WRITE_ONCE(i_sync_info->input_boost_min, target_freq);
++			freq_changed = true;
++		}
+ 	}
+ 
+-	/* Update policies for all online CPUs */
+-	update_policy_online();
++	if (input_boost_active && !freq_changed &&
++	    active_sched_boost == target_sched_boost)
++		goto reschedule;
++
++	if (freq_changed) {
++		pr_debug("Setting input boost min for all CPUs\n");
++		/* Update policies for all active clusters */
++		update_policy_online();
++		input_boost_active = true;
++	}
++
++	if (active_sched_boost != target_sched_boost) {
++		if (active_sched_boost > 0) {
++			ret = sched_set_boost(-active_sched_boost);
++			if (ret)
++				pr_err("cpu-boost: sched boost (%d) disable failed (%d)\n",
++				       active_sched_boost, ret);
++			active_sched_boost = 0;
++		}
+ 
+-	/* Enable scheduler boost to migrate tasks to big cluster */
+-	if (sched_boost_on_input > 0) {
+-		ret = sched_set_boost(sched_boost_on_input);
+-		if (ret)
+-			pr_err("cpu-boost: sched boost enable failed\n");
+-		else
+-			sched_boost_active = true;
++		/* Enable scheduler boost to migrate tasks to big cluster */
++		if (target_sched_boost > 0) {
++			ret = sched_set_boost(target_sched_boost);
++			if (ret)
++				pr_err("cpu-boost: sched boost enable failed (%d)\n",
++				       ret);
++			else
++				active_sched_boost = target_sched_boost;
++		}
+ 	}
+ 
++reschedule:
+ 	queue_delayed_work(cpu_boost_wq, &input_boost_rem,
+ 					msecs_to_jiffies(tb_input_window()));
+ }
+@@ -369,7 +416,7 @@
+ 	int cpu, ret;
+ 	struct cpu_sync *s;
+ 
+-	cpu_boost_wq = alloc_workqueue("cpuboost_wq", WQ_HIGHPRI, 0);
++	cpu_boost_wq = alloc_ordered_workqueue("cpuboost_wq", WQ_HIGHPRI);
+ 	if (!cpu_boost_wq)
+ 		return -EFAULT;
+ 
+diff -ruN source/v10/kernel/drivers/devfreq/governor_msm_adreno_tz.c source/v12/kernel/drivers/devfreq/governor_msm_adreno_tz.c
+--- source/v10/kernel/drivers/devfreq/governor_msm_adreno_tz.c	2027-01-03 00:02:25.668255416 +0900
++++ source/v12/kernel/drivers/devfreq/governor_msm_adreno_tz.c	2027-01-01 04:42:13.138617902 +0900
+@@ -4,6 +4,7 @@
+  */
+ #include <linux/errno.h>
+ #include <linux/module.h>
++#include <linux/moduleparam.h>
+ #include <linux/devfreq.h>
+ #include <linux/math64.h>
+ #include <linux/spinlock.h>
+@@ -37,6 +38,21 @@
+  * frame length, but less than the idle timer.
+  */
+ #define CEILING			50000
++
++/*
++ * Optional bounded burst tuning for 120/144Hz high-load bursts (default off).
++ * Preserves idle, low-load, thermal limits, workload accounting, and ramp-down.
++ */
++#define BURST_FLOOR		3000
++#define BURST_MIN_BUSY		2500
++#define BURST_CEILING		4250
++#define BURST_BUSY_PCT		85
++#define BURST_UP_STEPS		1
++
++static bool high_hz_burst;
++module_param(high_hz_burst, bool, 0644);
++MODULE_PARM_DESC(high_hz_burst,
++	"Enable bounded 120/144Hz high-load burst responsiveness (default: false)");
+ #define TZ_RESET_ID		0x3
+ #define TZ_UPDATE_ID		0x4
+ #define TZ_INIT_ID		0x6
+@@ -362,14 +378,33 @@
+ 	return -EINVAL;
+ }
+ 
++static inline bool tz_is_high_load_burst(unsigned long total_time,
++					 unsigned long busy_time)
++{
++	u64 total = total_time;
++	u64 busy = busy_time;
++
++	if (total < BURST_FLOOR || busy < BURST_MIN_BUSY)
++		return false;
++
++	if (busy >= total)
++		return true;
++
++	if (total > U64_MAX / 100ULL)
++		return div64_u64(busy, div64_u64(total, 100ULL)) >= BURST_BUSY_PCT;
++
++	return (busy * 100ULL) >= (total * BURST_BUSY_PCT);
++}
++
+ static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq)
+ {
+ 	int result = 0;
+ 	struct devfreq_msm_adreno_tz_data *priv = devfreq->data;
+ 	struct devfreq_dev_status *stats = &devfreq->last_status;
+-	int val, level = 0;
++	int val = 0, level = 0;
+ 	unsigned int scm_data[4];
+ 	int context_count = 0;
++	bool burst_enabled, high_load_burst = false;
+ 
+ 	/* keeps stats.private_data == NULL   */
+ 	result = devfreq_update_stats(devfreq);
+@@ -393,8 +428,14 @@
+ 	 * has passed since the last run or the gpu hasn't been
+ 	 * busier than MIN_BUSY.
+ 	 */
++	burst_enabled = priv->is_64 && READ_ONCE(high_hz_burst) &&
++			!priv->disable_busy_time_burst;
++	if (burst_enabled)
++		high_load_burst = tz_is_high_load_burst(priv->bin.total_time,
++							priv->bin.busy_time);
++
+ 	if ((stats->total_time == 0) ||
+-		(priv->bin.total_time < FLOOR) ||
++		((priv->bin.total_time < FLOOR) && !high_load_burst) ||
+ 		(unsigned int) priv->bin.busy_time < MIN_BUSY) {
+ 		return 0;
+ 	}
+@@ -413,13 +454,22 @@
+ 			priv->bin.busy_time > CEILING) {
+ 		val = -1 * level;
+ 	} else {
++		int scm_ret;
+ 
+ 		scm_data[0] = level;
+ 		scm_data[1] = priv->bin.total_time;
+ 		scm_data[2] = priv->bin.busy_time;
+ 		scm_data[3] = context_count;
+-		__secure_tz_update_entry3(scm_data, sizeof(scm_data),
++		scm_ret = __secure_tz_update_entry3(scm_data, sizeof(scm_data),
+ 					&val, sizeof(val), priv);
++		if (!scm_ret &&
++				high_load_burst &&
++				priv->bin.busy_time > BURST_CEILING &&
++				level > 0 &&
++				val <= 0 &&
++				val > -BURST_UP_STEPS) {
++			val = -BURST_UP_STEPS;
++		}
+ 	}
+ 	priv->bin.total_time = 0;
+ 	priv->bin.busy_time = 0;
+diff -ruN source/v10/kernel/drivers/gpu/msm/kgsl_pwrscale.c source/v12/kernel/drivers/gpu/msm/kgsl_pwrscale.c
+--- source/v10/kernel/drivers/gpu/msm/kgsl_pwrscale.c	2027-01-03 00:02:26.343023292 +0900
++++ source/v12/kernel/drivers/gpu/msm/kgsl_pwrscale.c	2027-01-01 04:42:13.140096273 +0900
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/devfreq_cooling.h>
++#include <linux/moduleparam.h>
+ #include <linux/slab.h>
+ #include <linux/msm_kgsl.h>
+ 
+@@ -54,6 +55,29 @@
+ static struct devfreq_dev_status last_status = { .private_data = &last_xstats };
+ 
+ /*
++ * This platform has a single Adreno device. Re-evaluate devfreq more
++ * frequently only while recent samples indicate sustained GPU work.
++ * No new timer, workqueue or frequency vote. Boost expires even if the
++ * stream stops without a final low-utilisation report.
++ */
++#define FRAME_SAMPLE_US 5000
++static bool frame_sampling;
++static ktime_t frame_expiry;
++static unsigned long frame_samples;
++module_param(frame_sampling, bool, 0644);
++module_param(frame_samples, ulong, 0444);
++MODULE_PARM_DESC(frame_sampling, "Short GPU sampling window during heavy frames");
++
++static inline unsigned int frame_interval_us(ktime_t now)
++{
++	if (READ_ONCE(frame_sampling) &&
++			ktime_before(now, READ_ONCE(frame_expiry)))
++		return FRAME_SAMPLE_US;
++	return KGSL_GOVERNOR_CALL_INTERVAL;
++}
++
++
++/*
+  * kgsl_pwrscale_sleep - notify governor that device is going off
+  * @device: The device
+  *
+@@ -65,6 +89,7 @@
+ 
+ 	if (!device->pwrscale.enabled)
+ 		return;
++	WRITE_ONCE(frame_expiry, 0);
+ 	device->pwrscale.on_time = 0;
+ 
+ 	psc->popp_level = 0;
+@@ -186,7 +211,7 @@
+ 		return;
+ 
+ 	device->pwrscale.next_governor_call = ktime_add_us(t,
+-			KGSL_GOVERNOR_CALL_INTERVAL);
++			frame_interval_us(t));
+ 
+ 	/* to call srcu_notifier_call_chain() from a kernel thread */
+ 	if (device->state != KGSL_STATE_SLUMBER)
+@@ -208,7 +233,7 @@
+ 				&kgsl_midframe->timer);
+ 
+ 		hrtimer_start(&kgsl_midframe->timer,
+-				ns_to_ktime(KGSL_GOVERNOR_CALL_INTERVAL
++				ns_to_ktime(frame_interval_us(ktime_get())
+ 					* NSEC_PER_USEC), HRTIMER_MODE_REL);
+ 	}
+ }
+@@ -619,6 +644,26 @@
+ 
+ 	stat->busy_time = pwrscale->accum_stats.busy_time;
+ 
++	/* Under device->mutex. Ignore long waits, zero and suspended samples.
++	 * Use the same hardware counters as the existing governor. A 24 ms
++	 * tail bridges at most a few frames and never survives SLUMBER.
++	 */
++	if (READ_ONCE(frame_sampling) && device->state == KGSL_STATE_ACTIVE &&
++			stat->total_time >= 3000 && stat->total_time <= 30000 &&
++			stat->busy_time >= (stat->total_time * 3) / 5) {
++		ktime_t candidate = ktime_add_us(tmp2, FRAME_SAMPLE_US);
++
++		WRITE_ONCE(frame_expiry, ktime_add_us(tmp2, 24000));
++		if (ktime_before(candidate, pwrscale->next_governor_call)) {
++			pwrscale->next_governor_call = candidate;
++			/* Reschedule an existing DTS-enabled timer only. */
++			if (kgsl_midframe && hrtimer_active(&kgsl_midframe->timer))
++				kgsl_pwrscale_midframe_timer_restart(device);
++		}
++		WRITE_ONCE(frame_samples, frame_samples + 1);
++	}
++
++
+ 	stat->current_frequency = kgsl_pwrctrl_active_freq(&device->pwrctrl);
+ 
+ 	stat->private_data = &device->active_context_count;
+diff -ruN source/v10/kernel/drivers/leds/leds-qpnp-flash-v2.c source/v12/kernel/drivers/leds/leds-qpnp-flash-v2.c
+--- source/v10/kernel/drivers/leds/leds-qpnp-flash-v2.c	2027-01-03 00:02:26.675023304 +0900
++++ source/v12/kernel/drivers/leds/leds-qpnp-flash-v2.c	2026-12-31 23:34:34.126320303 +0900
+@@ -265,6 +265,9 @@
+ 
+ 
+ struct flash_switch_data {
++	unsigned long tb_expire;
++	u32 tb_seq;
++	u8 tb_pending, tb_applied;
+ 	struct platform_device		*pdev;
+ 	struct regulator		*vreg;
+ 	struct pinctrl			*led_en_pinctrl;
+@@ -1637,6 +1640,50 @@
+ 	return rc;
+ }
+ 
++/* One-shot attenuation of the next normal HAL torch request. No
++ * register writes, new trigger or forced switch event from userspace.
++ * All tb_* fields are serialized by the existing flash lock.
++ */
++static struct flash_node_data *tb_only_torch(struct qpnp_flash_led *led,
++					    struct flash_switch_data *sw)
++{
++	struct flash_node_data *t = NULL;
++	int i;
++
++	if (sw->led_mask != BIT(0) || sw->symmetry_en ||
++	    strcmp(sw->cdev.name, "led:switch_0"))
++		return NULL;
++	for (i = 0; i < led->num_fnodes; ++i) {
++		struct flash_node_data *f = &led->fnode[i];
++
++		if (!f->led_on)
++			continue;
++		if (t || f->id || f->type != FLASH_LED_TYPE_TORCH ||
++		    f->strobe_sel != SW_STROBE || f->ires_ua != 12500 ||
++		    strcmp(f->cdev.name, "led:torch_0"))
++			return NULL;
++		t = f;
++	}
++	return t;
++}
++
++static u8 tb_cap_current(struct qpnp_flash_led *led,
++			 struct flash_switch_data *sw, struct flash_node_data *f,
++			 unsigned int step)
++{
++	unsigned int units;
++
++	if (!step || step > 5 || tb_only_torch(led, sw) != f ||
++	    f->current_ma < 63 || f->current_reg_val < 4)
++		return f->current_reg_val;
++	/* 0-based encoding. Never exceed 300 mA or the HAL request.
++	 * Round down at both stages and leave the HAL's shadow untouched. */
++	units = min_t(unsigned int, f->current_reg_val + 1, 24);
++	units = min_t(unsigned int, units, (f->current_ma * 2) / 25);
++	sw->tb_applied = step;
++	return units * step / 5 - 1;
++}
++
+ static int qpnp_flash_led_switch_set(struct flash_switch_data *snode, bool on)
+ {
+ 	struct qpnp_flash_led *led = dev_get_drvdata(&snode->pdev->dev);
+@@ -1644,6 +1691,13 @@
+ 	int rc, i, addr_offset;
+ 	u8 val, mask;
+ 	bool torch_current_update = false;
++	unsigned int tb_step = 0;
++
++	if (on && !snode->enabled && !led->enable &&
++	    time_before(jiffies, snode->tb_expire))
++		tb_step = snode->tb_pending;
++	snode->tb_pending = 0;
++	snode->tb_applied = 0;
+ 
+ 	if (snode->enabled == on) {
+ 		if (on && led->torch_current_update) {
+@@ -1725,7 +1779,8 @@
+ 
+ 		rc = qpnp_flash_led_masked_write(led,
+ 			FLASH_LED_REG_TGR_CURRENT(led->base + addr_offset),
+-			FLASH_LED_CURRENT_MASK, led->fnode[i].current_reg_val);
++			FLASH_LED_CURRENT_MASK,
++			tb_cap_current(led, snode, &led->fnode[i], tb_step));
+ 		if (rc < 0)
+ 			return rc;
+ 
+@@ -1793,6 +1848,7 @@
+ 	if (rc < 0)
+ 		return rc;
+ 
++	++snode->tb_seq;
+ 	snode->enabled = true;
+ 	return 0;
+ }
+@@ -1981,8 +2037,107 @@
+ 	return snprintf(buf, PAGE_SIZE, "%d\n", max_current);
+ }
+ 
++/* Read back the actual PMIC target and enable bit only for an active
++ * single software torch. No register access with the module off. */
++static ssize_t tb_torch_show(struct device *dev,
++		struct device_attribute *attr, char *buf)
++{
++	struct led_classdev *cdev = dev_get_drvdata(dev);
++	struct flash_switch_data *s = container_of(cdev, struct flash_switch_data, cdev);
++	struct qpnp_flash_led *led = dev_get_drvdata(&s->pdev->dev);
++	struct flash_node_data *t;
++	unsigned int seq, active, step, ma = 0, units = 0;
++	u8 en = 0, val = 0;
++
++	if (!led || strcmp(cdev->name, "led:switch_0") || s->led_mask != BIT(0))
++		return -ENODEV;
++	spin_lock(&led->lock);
++	seq = s->tb_seq;
++	active = s->enabled;
++	step = active ? s->tb_applied : 0;
++	t = active ? tb_only_torch(led, s) : NULL;
++	if (t) {
++		ma = t->current_ma;
++		if (!qpnp_flash_led_masked_read(led, FLASH_LED_EN_LED_CTRL(led->base),
++						BIT(0), &en) && en &&
++		    !qpnp_flash_led_masked_read(led, FLASH_LED_REG_TGR_CURRENT(led->base),
++						FLASH_LED_CURRENT_MASK, &val))
++			units = val + 1;
++	}
++	spin_unlock(&led->lock);
++	return scnprintf(buf, PAGE_SIZE, "%u %u %u %u %u\n",
++			 seq, active, step, ma, units);
++}
++
++/* A live request only changes the target DAC on an already owned
++ * software torch. Never enable, re-arm or touch the strobe/flash path.
++ * Caller holds led->lock and has compared the session generation. */
++static int tb_live_current(struct qpnp_flash_led *led,
++			   struct flash_switch_data *s, unsigned int step)
++{
++	struct flash_node_data *t;
++	u8 en, val, old, target;
++	int rc;
++
++	if (!s->enabled || led->enable != 1 || !s->tb_applied ||
++	    s->tb_applied > 5 || !step || step > 5 || s->tb_pending)
++		return -EBUSY;
++	t = tb_only_torch(led, s);
++	if (!t || t->current_ma < 63 || t->current_reg_val < 4)
++		return -EBUSY;
++	old = s->tb_applied;
++	rc = qpnp_flash_led_masked_read(led, FLASH_LED_EN_LED_CTRL(led->base),
++					FLASH_LED_CURRENT_MASK, &en);
++	if (rc || en != BIT(0))
++		return -EBUSY;
++	rc = qpnp_flash_led_masked_read(led, FLASH_LED_REG_TGR_CURRENT(led->base),
++					FLASH_LED_CURRENT_MASK, &val);
++	if (rc || val != tb_cap_current(led, s, t, old))
++		return -EIO;
++	if (old == step)
++		return 0;
++	target = tb_cap_current(led, s, t, step);
++	s->tb_applied = old;
++	rc = qpnp_flash_led_masked_write(led, FLASH_LED_REG_TGR_CURRENT(led->base),
++					 FLASH_LED_CURRENT_MASK, target);
++	if (rc)
++		return rc;
++	s->tb_applied = step;
++	return 0;
++}
++
++static ssize_t tb_torch_store(struct device *dev, struct device_attribute *attr,
++			      const char *buf, size_t count)
++{
++	struct led_classdev *cdev = dev_get_drvdata(dev);
++	struct flash_switch_data *s = container_of(cdev, struct flash_switch_data, cdev);
++	struct qpnp_flash_led *led = dev_get_drvdata(&s->pdev->dev);
++	unsigned int seq, step;
++	char extra;
++	int rc = 0;
++
++	if (!led || strcmp(cdev->name, "led:switch_0") || s->led_mask != BIT(0))
++		return -ENODEV;
++	if (count > 14 || sscanf(buf, "%u %u %c", &seq, &step, &extra) != 2 || step > 10)
++		return -EINVAL;
++	spin_lock(&led->lock);
++	if (seq != s->tb_seq)
++		rc = -EBUSY;
++	else if (step > 5)
++		rc = tb_live_current(led, s, step - 5);
++	else if (s->enabled || led->enable)
++		rc = -EBUSY;
++	else {
++		s->tb_pending = step;
++		s->tb_expire = jiffies + msecs_to_jiffies(500);
++	}
++	spin_unlock(&led->lock);
++	return rc ? (ssize_t)rc : (ssize_t)count;
++}
++
+ /* sysfs attributes exported by flash_led */
+ static struct device_attribute qpnp_flash_led_attrs[] = {
++	__ATTR(tb_torch, 0600, tb_torch_show, tb_torch_store),
+ 	__ATTR(max_current, 0664, qpnp_flash_led_max_current_show, NULL),
+ 	__ATTR(enable, 0664, NULL, qpnp_flash_led_prepare_store),
+ };
+diff -ruN source/v10/kernel/fs/tb141_pins.h source/v12/kernel/fs/tb141_pins.h
+--- source/v10/kernel/fs/tb141_pins.h	2027-01-03 00:02:29.706658575 +0900
++++ source/v12/kernel/fs/tb141_pins.h	2027-01-01 04:44:15.053047374 +0900
+@@ -3,4 +3,4 @@
+ #define TB141_INIT "94a786990f73b176d8d31a2cdeb8f7d6daab65e7ba766d5214df44d29e7a92bb"
+ #define TB141_PRIMARY "55d71c63fcccb7b84664593f0bb1aebe7b54b07a04cea32b84427657b733debc"
+ #define TB141_RC "b4cdb12ddf657b26d7e367588b6151d881e1c447c6432cc9c4a7004545bb499f"
+-#define TB141_TOKEN "TB371FC:39:143:V10:152a00fc8dceb883d5cf93f0cdd749e2eada7b1ec6f13211b922078892551a7d:914311a7bcfabc88b110d2892c74fb840394bc7c5c5a5b9ae30e226a76841ae5:a40688d6677d8eb1b32bcbbd40cdfcffc6f09084b040b367a3a4b357c1f9defb\n"
++#define TB141_TOKEN "TB371FC:ABI/1:zygote64_32\n"
+diff -ruN source/v10/kernel/fs/tbntfs.c source/v12/kernel/fs/tbntfs.c
+--- source/v10/kernel/fs/tbntfs.c	2027-01-03 00:02:29.706658575 +0900
++++ source/v12/kernel/fs/tbntfs.c	2027-01-01 04:44:15.051818856 +0900
+@@ -185,7 +185,7 @@
+  * Also aligns ro.product.*_for_attestation and vendor security_patch via
+  * pinned read-only single-file bind mounts independent of NTFS overlay status. */
+ #include "tb141_pins.h"
+-#define TB141_ARM "/metadata/ota/tb371fc-v10.arm"
++#define TB141_ARM "/metadata/ota/tb371fc-abi1.arm"
+ #define SROOT "/system/system"
+ #define TB141_OTA SROOT "/etc/init/xgsi-ota.rc"
+ #define VROOT "/vendor"
+@@ -250,7 +250,7 @@
+ 	int ret;
+ 
+ 	if (!tbntfs_pin(SROOT "/build.prop", mnt, TB141_PROP)) {
+-		pr_info("TB371FC V10: system build.prop differs, keeping original\n");
++		pr_info("TB371FC V11: system build.prop differs, keeping original\n");
+ 		return;
+ 	}
+ 	/* Both native Zygote files on this port define the same 64-bit primary.
+@@ -265,22 +265,29 @@
+ 		 * partition, its AVB chain, or any existing vendor mount. */
+ 		if (!ret)
+ 			ret = tb141_bind_ro(SLOT "/ota.rc", TB141_OTA);
++		/* Only the exact pinned main init supports the synchronous
++		 * mount and proof before derive_classpath. The OTA service
++		 * always checks again before Zygote, also on a partial bind.
++		 * The ABI request is already consumed on every failure. */
++		if (!ret)
++			ret = tb141_bind_ro(SLOT "/init.rc",
++					     SROOT "/etc/init/hw/init.rc");
+ 		if (!ret)
+ 			ret = tb141_bind_ro(SLOT "/build.prop", SROOT "/build.prop");
+ 		if (ret)
+-			pr_warn("TB371FC V10: ABI configuration unavailable (%d)\n", ret);
++			pr_warn("TB371FC V11: ABI configuration unavailable (%d)\n", ret);
+ 		else
+-			pr_info("TB371FC V10: mixed ABI requested, awaiting OTA verification\n");
++			pr_info("TB371FC V11: mixed ABI requested, awaiting OTA verification\n");
+ 		return;
+ 	}
+-	pr_info("TB371FC V10: no matching one-boot request, retaining ARM64\n");
++	pr_info("TB371FC V11: no matching one-boot request, retaining ARM64\n");
+ 	ret = tbntfs_ensure_slot();
+ 	if (!ret)
+ 		ret = tb141_bind_ro(SLOT "/build-arm64.prop", SROOT "/build.prop");
+ 	if (ret)
+-		pr_warn("TB371FC V10: attestation property bind failed (%d)\n", ret);
++		pr_warn("TB371FC V11: attestation property bind failed (%d)\n", ret);
+ 	else
+-		pr_info("TB371FC V10: ARM64 attestation properties aligned\n");
++		pr_info("TB371FC V11: ARM64 attestation properties aligned\n");
+ }
+ 
+ static bool tb141_vendor_first_stage(void)
+@@ -298,16 +305,16 @@
+ 		return false;
+ 	}
+ 	if (!tbntfs_pin(VROOT "/build.prop", vnd.mnt, TB141_VENDOR_PROP)) {
+-		pr_info("TB371FC V10: vendor build.prop differs, keeping original\n");
++		pr_info("TB371FC V11: vendor build.prop differs, keeping original\n");
+ 		goto out;
+ 	}
+ 	ret = tbntfs_ensure_slot();
+ 	if (!ret)
+ 		ret = tb141_bind_ro(SLOT "/vendor.prop", VROOT "/build.prop");
+ 	if (ret)
+-		pr_warn("TB371FC V10: vendor security_patch bind failed (%d)\n", ret);
++		pr_warn("TB371FC V11: vendor security_patch bind failed (%d)\n", ret);
+ 	else
+-		pr_info("TB371FC V10: vendor security_patch aligned to 2026-11-05\n");
++		pr_info("TB371FC V11: vendor security_patch aligned to 2026-11-05\n");
+ out:
+ 	path_put(&vnd);
+ 	return true;
+Binary files source/v10/kernel/fs/tbntfs.img and source/v12/kernel/fs/tbntfs.img differ
+diff -ruN source/v10/kernel/kernel/sched/walt.c source/v12/kernel/kernel/sched/walt.c
+--- source/v10/kernel/kernel/sched/walt.c	2027-01-03 00:02:30.267023440 +0900
++++ source/v12/kernel/kernel/sched/walt.c	2027-01-01 04:42:13.141839936 +0900
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <linux/syscore_ops.h>
++#include <linux/moduleparam.h>
+ #include <linux/cpufreq.h>
+ #include <linux/list_sort.h>
+ #include <linux/jiffies.h>
+@@ -3728,8 +3729,12 @@
+ 	return ret;
+ }
+ 
++static unsigned int notified_fps;
++module_param(notified_fps, uint, 0444);
++
+ void sched_set_refresh_rate(enum fps fps)
+ {
++	WRITE_ONCE(notified_fps, (unsigned int)fps);
+ 	if (HZ == 250 && sysctl_sched_dynamic_ravg_window_enable) {
+ 		if (fps > FPS90)
+ 			display_sched_ravg_window_nr_ticks = 2;
